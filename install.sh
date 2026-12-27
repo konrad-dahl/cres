@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="KirillPuljavin/cres"
+REPO="konrad-dahl/cres"
 SCRIPT_URL="https://raw.githubusercontent.com/${REPO}/main/cres"
 INSTALL_PATH="/usr/local/bin/cres"
 

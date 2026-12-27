@@ -5,7 +5,7 @@ Claude RESume. Drop-in replacement for the broken `/resume` picker in Claude Cod
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/KirillPuljavin/cres/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/konrad-dahl/cres/main/install.sh | bash
 ```
 
 Detects your package manager (apt, dnf, pacman, zypper, apk, brew) and pulls in `jq` and `fzf` if missing. Works on Linux and macOS.
@@ -13,7 +13,7 @@ Detects your package manager (apt, dnf, pacman, zypper, apk, brew) and pulls in 
 Or via Homebrew:
 
 ```bash
-brew install kirillpuljavin/cres/cres
+brew install konrad-dahl/cres/cres
 ```
 
 <details>
@@ -22,7 +22,7 @@ brew install kirillpuljavin/cres/cres
 Install `jq` and `fzf` yourself, then:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/KirillPuljavin/cres/main/cres -o /usr/local/bin/cres
+curl -fsSL https://raw.githubusercontent.com/konrad-dahl/cres/main/cres -o /usr/local/bin/cres
 chmod +x /usr/local/bin/cres
 ```
 </details>

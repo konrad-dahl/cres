@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # cres — Claude RESume. Raw-JSONL replacement for the broken /resume picker.
-# https://github.com/KirillPuljavin/cres
+# https://github.com/konrad-dahl/cres
 
 set -u
 
