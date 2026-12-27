@@ -18,12 +18,21 @@ else
   epoch_to_date() { date -d "@$1" +%Y-%m-%d; }
 fi
 
-# claude-code sanitizes CWD for the projects dir: every "/" becomes "-"
-project_slug=$(echo "$PWD" | sed 's|/|-|g')
-project_dir="$HOME/.claude/projects/$project_slug"
+# The tools this script calls. A missing one is named, so nobody reads "no history" for a program that is not installed.
+for tool in jq fzf claude; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "cres: $tool is not installed or not on PATH; cres needs jq, fzf and claude" >&2; exit 1; }
+done
+
+# claude-code sanitizes the real path of the working directory for the projects dir: every character that is not a letter or a digit
+# becomes "-" (a dot, an underscore, a space, an accented letter too), and CLAUDE_CONFIG_DIR moves the whole tree.
+real_pwd=$(pwd -P)
+# One accented letter is one character, so one dash, whatever locale the terminal runs in.
+case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*) ;; *) export LC_ALL=C.UTF-8 ;; esac
+project_slug="${real_pwd//[^abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]/-}"
+project_dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/$project_slug"
 
 if [ ! -d "$project_dir" ]; then
-  echo "cres: no session history for $PWD" >&2
+  echo "cres: no session history for $real_pwd" >&2
   echo "      expected: $project_dir" >&2
   exit 1
 fi
@@ -80,11 +89,13 @@ for n in "${!files[@]}"; do
   else                              rel=$(epoch_to_date "$mtime_epoch")
   fi
 
-  # Try ai-title, then custom-title, then first user message, else "(untitled)"
-  title=$(jq -r 'select(.type == "ai-title") | .aiTitle' "$f" 2>/dev/null | head -1)
-  [ -z "$title" ] && title=$(jq -r 'select(.type == "custom-title") | .customTitle' "$f" 2>/dev/null | head -1)
-  [ -z "$title" ] && title=$(jq -r 'select(.type == "user") | .message.content // .content // empty' "$f" 2>/dev/null | head -1 | cut -c1-60)
+  # A name the person gave the session (the last one, if they renamed it more than once) beats the generated one; then the
+  # generated title, then the first user message, else "(untitled)". Every title is cut to 60 characters.
+  title=$(jq -r 'select(.type == "custom-title") | .customTitle // empty' "$f" 2>/dev/null | tail -n1)
+  [ -z "$title" ] && title=$(jq -r 'select(.type == "ai-title") | .aiTitle // empty' "$f" 2>/dev/null | head -n1)
+  [ -z "$title" ] && title=$(jq -r 'select(.type == "user") | .message.content // .content // empty' "$f" 2>/dev/null | head -n1)
   [ -z "$title" ] && title="(untitled)"
+  title="${title:0:60}"
 
   rows+=("$(printf '%-10s │ %s%-60s │ %s' "$rel" "${marks[$n]}" "$title" "$id")")
 done

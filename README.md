@@ -69,13 +69,13 @@ Common thread: the picker trusts its own validation heuristics layered on top of
 
 ## How it works
 
-Claude Code stores session history as JSONL files at `~/.claude/projects/<cwd-slug>/`. Each file is one full session: user turns, assistant turns, tool calls, permission state, file snapshots.
+Claude Code stores session history as JSONL files at `~/.claude/projects/<cwd-slug>/` (under `$CLAUDE_CONFIG_DIR/projects/` when that variable is set). The slug is the real path of the folder with every character that is not a letter or a digit turned into `-`, so a dot, an underscore, a space or an accented letter in the path each become one dash. Each file is one full session: user turns, assistant turns, tool calls, permission state, file snapshots.
 
 `cres` does this:
 
-1. Lists `.jsonl` files in your project dir, sorted by mtime.
+1. Checks that `jq`, `fzf` and `claude` are on the path and names the one that is missing. Then lists `.jsonl` files in your project dir, sorted by mtime.
 2. Keeps only sessions a person started in a terminal (the `entrypoint` record near the top of the file is not `sdk-cli` or `sdk-ts`). A file that names no entrypoint is kept and marked `?`.
-3. Extracts a title via `jq` (prefers `ai-title`, falls back to `custom-title`, then the first user message).
+3. Extracts a title via `jq`: the name you gave the session (`custom-title`, the last one if you renamed it), else the generated `ai-title`, else the first user message. Titles are cut to 60 characters.
 4. Pipes into `fzf`.
 5. Runs `exec claude -r <selected-id>`.
 
