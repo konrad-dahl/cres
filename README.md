@@ -74,18 +74,20 @@ Claude Code stores session history as JSONL files at `~/.claude/projects/<cwd-sl
 `cres` does this:
 
 1. Lists `.jsonl` files in your project dir, sorted by mtime.
-2. Keeps only interactive sessions (first-line record type is `permission-mode` or `file-history-snapshot`).
+2. Keeps only sessions a person started in a terminal (the `entrypoint` record near the top of the file is not `sdk-cli` or `sdk-ts`). A file that names no entrypoint is kept and marked `?`.
 3. Extracts a title via `jq` (prefers `ai-title`, falls back to `custom-title`, then the first user message).
 4. Pipes into `fzf`.
 5. Runs `exec claude -r <selected-id>`.
 
 No config, no state, no daemon.
 
-## The first-line filter
+## The entrypoint filter
 
-If you run headless `claude -p` in the same workspace (MCP servers, background agents, cron tasks, any automation), those sessions end up in the same project directory as your TTY ones. Without filtering they bleed into the resume list.
+If you run headless `claude -p` in the same workspace (MCP servers, background agents, cron tasks, any automation), those sessions end up in the same project directory as your terminal ones. Without filtering they bleed into the resume list.
 
-The filter is structural. CC CLI writes a different first JSONL record depending on launch mode: TTY launches start with a permission-state record, headless print runs start with an auto-generated title. `cres` checks line 1 of each file and keeps only TTY-flavored ones.
+Claude Code writes how a session was started in a record called `entrypoint`, within the first lines of the file: `cli` for a terminal, `sdk-cli` or `sdk-ts` for a program. `cres` reads the first 50 lines of each file and drops the ones started by a program. The type of the first record is no sign of this: it changed between releases, and a filter on it hid every current session.
+
+The field is internal to Claude Code, so a change of format shows up as more sessions and never as none. A file with no entrypoint is listed with a `?` before its title, and when no file in the folder names one, `cres` says so and lists them all. Run `bash test/cres.test.sh` to check this against made-up session files.
 
 This behavior is undocumented upstream ([#42311](https://github.com/anthropics/claude-code/issues/42311)), so the filter is `cres`'s take on how the picker should behave here.
 

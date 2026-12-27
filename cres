@@ -28,13 +28,18 @@ if [ ! -d "$project_dir" ]; then
   exit 1
 fi
 
-# Interactive sessions only. Headless `claude -p` runs open with `ai-title`
-# on line 1; TTY sessions open with `permission-mode` or `file-history-snapshot`.
-# Structural, 100% reliable, baked into CC CLI internals.
+# Interactive sessions only. Claude Code writes how a session was started in a record called `entrypoint`, near the top of the file:
+# `cli` for a terminal, `sdk-cli` or `sdk-ts` for a program (headless `claude -p`, the SDK). The first record's type is not a
+# reliable sign: it changed between releases. A file that names no entrypoint is kept and marked "?", so a change of format
+# shows more sessions instead of none.
 # Plain glob + file_mtime is portable where `find -printf` (GNU-only) isn't.
 files=()
-while IFS= read -r f; do
-  [ -n "$f" ] && files+=("$f")
+marks=()
+unknown=0
+while IFS=$'\t' read -r kind f; do
+  [ -n "$f" ] || continue
+  files+=("$f")
+  if [ "$kind" = - ]; then marks+=("?"); unknown=$((unknown+1)); else marks+=(" "); fi
 done < <(
   for f in "$project_dir"/*.jsonl; do
     [ -f "$f" ] || continue
@@ -42,9 +47,10 @@ done < <(
   done \
     | sort -rn \
     | while IFS=$'\t' read -r t f; do
-        ft=$(head -n1 "$f" | jq -r '.type' 2>/dev/null)
-        case "$ft" in
-          permission-mode|file-history-snapshot) printf '%s\n' "$f" ;;
+        kind=$(head -n 50 "$f" | jq -r '.entrypoint // empty' 2>/dev/null | head -n1)
+        case "$kind" in
+          sdk*) ;;
+          *) printf '%s\t%s\n' "${kind:--}" "$f" ;;
         esac
       done \
     | head -"$LIMIT"
@@ -54,10 +60,14 @@ if [ ${#files[@]} -eq 0 ]; then
   echo "cres: no sessions found in $project_dir" >&2
   exit 1
 fi
+if [ "$unknown" -eq ${#files[@]} ]; then
+  echo "cres: ${#files[@]} session files found and none says how it was started; the format may have changed, so all are listed (marked ?)" >&2
+fi
 
 # Build picker rows: "relative-time │ title │ session-id"
 rows=()
-for f in "${files[@]}"; do
+for n in "${!files[@]}"; do
+  f="${files[$n]}"
   id=$(basename "$f" .jsonl)
   mtime_epoch=$(file_mtime "$f")
   now=$(date +%s)
@@ -76,7 +86,7 @@ for f in "${files[@]}"; do
   [ -z "$title" ] && title=$(jq -r 'select(.type == "user") | .message.content // .content // empty' "$f" 2>/dev/null | head -1 | cut -c1-60)
   [ -z "$title" ] && title="(untitled)"
 
-  rows+=("$(printf '%-10s │ %-60s │ %s' "$rel" "$title" "$id")")
+  rows+=("$(printf '%-10s │ %s%-60s │ %s' "$rel" "${marks[$n]}" "$title" "$id")")
 done
 
 selected=$(
