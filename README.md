@@ -53,15 +53,15 @@ Non-integer or zero values fall back to 20 silently.
 
 ## Why
 
-Claude Code's `/resume` picker has a cluster of open bugs right now. It's not one broken thing, it's a family of fragile heuristics in the picker's session-validation layer. Hitting any of them makes sessions invisible or unselectable:
+In spring 2026 Claude Code's `/resume` picker had a cluster of bugs. It was not one broken thing but a family of fragile heuristics in the picker's session-validation layer, and hitting any of them made sessions invisible or unselectable. These are the reports, as they stand on 27 December 2026; six were closed as not planned, so a fix was never promised:
 
-- [#49128](https://github.com/anthropics/claude-code/issues/49128): `/resume` shows "No conversations found" even with sessions on disk.
-- [#51392](https://github.com/anthropics/claude-code/issues/51392): Picker sort order, UUID search, and older-format sessions fail to open (affects 2.1.81, 2.1.105, 2.1.114).
-- [#41946](https://github.com/anthropics/claude-code/issues/41946): Picker doesn't show a valid, recently completed session.
-- [#39658](https://github.com/anthropics/claude-code/issues/39658): Sessions created after `/clear` are invisible because their first JSONL record is malformed.
-- [#46522](https://github.com/anthropics/claude-code/issues/46522): Picker hides sessions with mixed `cwd` history (e.g. after a project directory rename).
-- [#48513](https://github.com/anthropics/claude-code/issues/48513): Picker shows the last message as the preview instead of the first, which is almost always less useful for identifying a session.
-- [#42311](https://github.com/anthropics/claude-code/issues/42311): `--resume` picker behavior for `claude -p` and SDK sessions is undocumented.
+- [#49128](https://github.com/anthropics/claude-code/issues/49128) (closed, not planned): `/resume` shows "No conversations found" even with sessions on disk.
+- [#51392](https://github.com/anthropics/claude-code/issues/51392) (closed, not planned): Picker sort order, UUID search, and older-format sessions fail to open (affects 2.1.81, 2.1.105, 2.1.114).
+- [#41946](https://github.com/anthropics/claude-code/issues/41946) (closed, not planned): Picker doesn't show a valid, recently completed session.
+- [#39658](https://github.com/anthropics/claude-code/issues/39658) (closed, not planned): Sessions created after `/clear` are invisible because their first JSONL record is malformed.
+- [#46522](https://github.com/anthropics/claude-code/issues/46522) (closed, not planned): Picker hides sessions with mixed `cwd` history (e.g. after a project directory rename).
+- [#48513](https://github.com/anthropics/claude-code/issues/48513) (closed, not planned, filed as an enhancement): Picker shows the last message as the preview instead of the first, which is almost always less useful for identifying a session.
+- [#42311](https://github.com/anthropics/claude-code/issues/42311) (closed, completed 28 April 2026, a documentation request): `--resume` picker behavior for `claude -p` and SDK sessions is undocumented.
 
 Common thread: the picker trusts its own validation heuristics layered on top of the session files. The files on disk are always fine. Every bug above is a different way the picker's logic can misinterpret or reject them.
 
