@@ -87,7 +87,7 @@ If you run headless `claude -p` in the same workspace (MCP servers, background a
 
 Claude Code writes how a session was started in a record called `entrypoint`, within the first lines of the file: `cli` for a terminal, `sdk-cli` or `sdk-ts` for a program. `cres` reads the first 50 lines of each file and drops the ones started by a program. The type of the first record is no sign of this: it changed between releases, and a filter on it hid every current session.
 
-The field is internal to Claude Code, so a change of format shows up as more sessions and never as none. A file with no entrypoint is listed with a `?` before its title, and when no file in the folder names one, `cres` says so and lists them all. Run `bash test/cres.test.sh` to check this against made-up session files.
+The field is internal to Claude Code, so a change of format shows up as more sessions and never as none. A file with no entrypoint is listed with a `?` before its title, and when no file in the folder names one, `cres` says so and lists them all. Run `bash test/cres.test.sh` to check this against made-up session files, and `bash test/install.test.sh` to check that a broken download leaves the installed command as it was.
 
 This behavior is undocumented upstream ([#42311](https://github.com/anthropics/claude-code/issues/42311)), so the filter is `cres`'s take on how the picker should behave here.
 
