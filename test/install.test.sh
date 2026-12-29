@@ -32,4 +32,19 @@ reset; run '<html>error</html>\n' 0; rc=$?
 check "a page instead of the script keeps the old command"        '[ $rc -ne 0 ] && kept'
 reset; run '#!/usr/bin/env bash\necho new\n' 0; rc=$?
 check "a good download is installed and runs"                     '[ $rc -eq 0 ] && [ "$("$tmp/dest/cres")" = new ] && [ "$(ls -A "$tmp/dest")" = cres ]'
+# Only these tools on PATH: no package manager and no sudo.
+mkdir -p "$tmp/bare"
+for t in bash head mktemp cp mv chmod rm dirname cat id; do ln -s "$(command -v $t)" "$tmp/bare/$t"; done
+cp "$tmp/bin/curl" "$tmp/bin/jq" "$tmp/bin/fzf" "$tmp/bin/claude" "$tmp/bare/"
+bare() { BODY=$1 RC=0 PATH="$tmp/bare" CRES_INSTALL_PATH="$tmp/dest/cres" bash "$here/install.sh" > "$tmp/out.txt" 2>&1; }
+reset; bare '#!/usr/bin/env bash\necho new\n'; rc=$?
+check "installs without a package manager when jq and fzf exist" '[ $rc -eq 0 ] && [ "$("$tmp/dest/cres")" = new ]'
+
+# As root with apt and no sudo, the packages are installed directly.
+rm "$tmp/bare/jq" "$tmp/bare/id"
+printf '#!/usr/bin/env bash\necho 0\n' > "$tmp/bare/id"
+printf '#!/usr/bin/env bash\necho "apt-get $*" >> "%s"\n' "$tmp/apt.log" > "$tmp/bare/apt-get"
+chmod +x "$tmp/bare/id" "$tmp/bare/apt-get"
+reset; bare '#!/usr/bin/env bash\necho new\n'; rc=$?
+check "as root, installs packages without sudo" '[ $rc -eq 0 ] && grep -q "apt-get install -y jq" "$tmp/apt.log"'
 exit $fail

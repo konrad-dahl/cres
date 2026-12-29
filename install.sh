@@ -9,25 +9,25 @@ say()  { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m  %s\n' "$*" >&2; }
 die()  { printf '\033[1;31mxx\033[0m  %s\n' "$*" >&2; exit 1; }
 
-if   command -v brew    >/dev/null 2>&1; then PM="brew";   INSTALL="brew install"
-elif command -v apt-get >/dev/null 2>&1; then PM="apt";    INSTALL="sudo apt-get install -y"
-elif command -v dnf     >/dev/null 2>&1; then PM="dnf";    INSTALL="sudo dnf install -y"
-elif command -v pacman  >/dev/null 2>&1; then PM="pacman"; INSTALL="sudo pacman -S --noconfirm"
-elif command -v zypper  >/dev/null 2>&1; then PM="zypper"; INSTALL="sudo zypper install -y"
-elif command -v apk     >/dev/null 2>&1; then PM="apk";    INSTALL="sudo apk add"
-else die "No supported package manager found. Install jq and fzf manually then rerun."
-fi
-
-say "package manager: $PM"
-
 missing=()
 for dep in jq fzf; do
   command -v "$dep" >/dev/null 2>&1 || missing+=("$dep")
 done
 
+# A package manager is needed only when something is missing, and sudo only when we are not root.
 if (( ${#missing[@]} > 0 )); then
-  say "installing: ${missing[*]}"
-  [ "$PM" = "apt" ] && sudo apt-get update -qq
+  AS_ROOT=""
+  [ "$(id -u)" = "0" ] || AS_ROOT="sudo"
+  if   command -v brew    >/dev/null 2>&1; then PM="brew";   INSTALL="brew install"
+  elif command -v apt-get >/dev/null 2>&1; then PM="apt";    INSTALL="$AS_ROOT apt-get install -y"
+  elif command -v dnf     >/dev/null 2>&1; then PM="dnf";    INSTALL="$AS_ROOT dnf install -y"
+  elif command -v pacman  >/dev/null 2>&1; then PM="pacman"; INSTALL="$AS_ROOT pacman -S --noconfirm"
+  elif command -v zypper  >/dev/null 2>&1; then PM="zypper"; INSTALL="$AS_ROOT zypper install -y"
+  elif command -v apk     >/dev/null 2>&1; then PM="apk";    INSTALL="$AS_ROOT apk add"
+  else die "No supported package manager found. Install ${missing[*]} manually then rerun."
+  fi
+  say "installing: ${missing[*]} (with $PM)"
+  [ "$PM" = "apt" ] && $AS_ROOT apt-get update -qq
   $INSTALL "${missing[@]}"
 else
   say "jq and fzf already installed"
