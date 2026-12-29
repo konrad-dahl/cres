@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cres — Claude RESume. Raw-JSONL replacement for the broken /resume picker.
+# cres — Claude RESume. A session picker for Claude Code that reads the raw JSONL history.
 # https://github.com/konrad-dahl/cres
 
 set -u
