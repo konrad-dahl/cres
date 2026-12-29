@@ -78,6 +78,15 @@ printf '%s\n' '{"type":"user","entrypoint":"cli","message":{"content":"from the 
 rm -f "$tmp/rows.txt"; (cd "$tmp/work" && CLAUDE_CONFIG_DIR="$tmp/cfg" bash "$here/cres" 2> "$tmp/err.txt")
 check "CLAUDE_CONFIG_DIR is honoured"                               'grep -q "from the moved tree" "$tmp/rows.txt" && ! grep -q "titled" "$tmp/rows.txt"'
 
+# A first message written as a list of parts shows its text, and the newest generated title wins.
+rm -f "$dir"/*.jsonl
+printf '%s\n' '{"type":"user","entrypoint":"cli","message":{"content":[{"type":"image"},{"type":"text","text":"look at this picture"}]}}' > "$dir/listed.jsonl"
+printf '%s\n' '{"type":"ai-title","aiTitle":"Early title"}' '{"type":"ai-title","aiTitle":"Later title"}' '{"type":"user","entrypoint":"cli","message":{"content":"x"}}' > "$dir/retitled.jsonl"
+bash "$here/cres" 2> "$tmp/err.txt"
+rows=$(cat "$tmp/rows.txt")
+check "a list-shaped first message shows its text"                  'grep -q "look at this picture.*listed" <<<"$rows"'
+check "the newest generated title wins"                             'grep -q "Later title.*retitled" <<<"$rows"'
+
 # A missing tool is named, not reported as missing history.
 jqbin=$(command -v jq)
 mkdir -p "$tmp/nojq" "$tmp/nofzf" "$tmp/noclaude"

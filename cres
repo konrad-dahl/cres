@@ -92,8 +92,8 @@ for n in "${!files[@]}"; do
   # A name the person gave the session (the last one, if they renamed it more than once) beats the generated one; then the
   # generated title, then the first user message, else "(untitled)". Every title is cut to 60 characters.
   title=$(jq -r 'select(.type == "custom-title") | .customTitle // empty' "$f" 2>/dev/null | tail -n1)
-  [ -z "$title" ] && title=$(jq -r 'select(.type == "ai-title") | .aiTitle // empty' "$f" 2>/dev/null | head -n1)
-  [ -z "$title" ] && title=$(jq -r 'select(.type == "user") | .message.content // .content // empty' "$f" 2>/dev/null | head -n1)
+  [ -z "$title" ] && title=$(jq -r 'select(.type == "ai-title") | .aiTitle // empty' "$f" 2>/dev/null | tail -n1)
+  [ -z "$title" ] && title=$(jq -r 'select(.type == "user") | (.message.content // .content // empty) | if type == "array" then (map(select(.type == "text") | .text) | first // empty) else . end' "$f" 2>/dev/null | head -n1)
   [ -z "$title" ] && title="(untitled)"
   title="${title:0:60}"
 
